@@ -13,10 +13,11 @@ Trang login/register, auth provider, route guards.
 Guest không dùng API riêng; participant không tạo event; organizer không sửa event người khác.
 
 ## Triển khai
-- [ ] Đọc yêu cầu, DB và API contract.
-- [ ] Chốt payload, trạng thái và quyền trước khi sửa code.
-- [ ] Viết backend và test nghiệp vụ.
-- [ ] Tích hợp frontend, loading/error.
-- [ ] Chạy test, cập nhật PROGRESS và mở PR.
+- [x] Đọc yêu cầu, DB và API contract.
+- [x] Ghi quy ước payload, trạng thái và quyền trước khi sửa code.
+- [x] Viết backend và test nghiệp vụ.
+- [x] Tích hợp frontend, loading/error.
+- [x] Chạy test và cập nhật PROGRESS.
+- [ ] Mở PR.
 
-Trạng thái: Chưa triển khai.
+Đã triển khai. Xem [kết quả kiểm thử và các mục UAT còn chờ](../00-project-init/PROGRESS.md).
