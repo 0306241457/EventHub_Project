@@ -1,40 +1,57 @@
-# Khởi tạo môi trường local
+# Chạy EventHub cục bộ
 
-## Yêu cầu
-PHP, Composer, Node.js, npm, MySQL, Git tương thích với phiên bản Laravel/React được chọn. Kiểm tra phiên bản và yêu cầu hệ thống trước khi cài.
+## Môi trường
 
-## Laravel
-Từ thư mục gốc EventHub (terminal Bash/Git Bash hoặc PowerShell). `source/backend` chỉ chứa `.gitkeep`; xóa tệp giữ chỗ trước khi scaffold.
+Dự án đã được kiểm tra với PHP 8.5, Composer 2, Node.js 26 và MySQL Community Server 8.4. Dùng PHP và Node tương thích với các tệp khóa phụ thuộc. Bật các extension Laravel yêu cầu cùng `pdo_mysql` và `gd`. Tạo cơ sở dữ liệu MySQL `eventhub` và cấp quyền cho tài khoản DB local.
 
-```bash
-cd source/backend
-# Bash/Git Bash: rm -f .gitkeep
-# PowerShell: Remove-Item .gitkeep
-composer create-project laravel/laravel .
-php artisan install:api
+## Backend Laravel
+
+Mở PowerShell từ thư mục gốc EventHub và chạy các lệnh sau.
+
+```powershell
+Set-Location source/backend
+composer install
+if (-not (Test-Path -LiteralPath .env)) {
+    Copy-Item -LiteralPath .env.example -Destination .env
+    php artisan key:generate
+}
 ```
 
-Tạo database MySQL local (ví dụ `eventhub`), cấu hình `.env`: DB_CONNECTION=mysql, DB_HOST, DB_PORT, DB_DATABASE, DB_USERNAME, DB_PASSWORD; MAIL_* theo SMTP thử nghiệm, QUEUE_CONNECTION=database nếu chọn database queue. Kiểm tra migration jobs có sẵn trước khi tạo thêm.
+Chỉ sao chép `.env.example` khi thiết lập lần đầu. Trong `.env`, đặt `DB_HOST`, `DB_PORT`, `DB_DATABASE`, `DB_USERNAME` và `DB_PASSWORD` theo MySQL local. Giữ `QUEUE_CONNECTION=database`. Đặt `MAIL_*` theo SMTP thử nghiệm, ví dụ dịch vụ hứng mail cục bộ trên cổng 1025.
 
-```bash
-php artisan key:generate
+```powershell
 php artisan migrate
 php artisan serve --host=127.0.0.1 --port=8000
 ```
 
-Terminal riêng từ backend: `php artisan queue:work`.
+Từ `source/backend`, chạy `php artisan queue:work` trong một terminal riêng để gửi email và `php artisan schedule:work` trong terminal khác để chuyển sự kiện đã kết thúc sang `completed`.
 
-## React
-Từ thư mục gốc EventHub, terminal khác:
-```bash
-cd source/frontend
-# Bash/Git Bash: rm -f .gitkeep
-# PowerShell: Remove-Item .gitkeep
-npm create vite@latest . -- --template react
-npm install
-npm run dev -- --host 127.0.0.1
+Nếu cần dữ liệu minh họa, chạy `php artisan db:seed --class=DemoSeeder` với `APP_ENV=local`. Seed tạo sự kiện và ba tài khoản giả `participant@example.test`, `organizer@example.test` và `admin@example.test`, cùng mật khẩu thử nghiệm `eventhub-demo`. Để cấp quyền admin đầu tiên trên cơ sở dữ liệu mới, đăng ký tài khoản trước rồi dùng `php artisan eventhub:bootstrap-admin email-cua-ban`. Sau khi có admin, đổi quyền tại màn hình quản trị.
+
+## Frontend React
+
+Mở một terminal khác từ thư mục gốc EventHub.
+
+```powershell
+Set-Location source/frontend
+npm.cmd ci
+npm.cmd run dev
 ```
 
-Chọn Tailwind, router, chart, QR scanner theo phiên bản tương thích. Cài từng gói sau khi chốt quyết định. Thiết lập `VITE_API_BASE_URL=http://127.0.0.1:8000/api/v1`, Sanctum stateful domains và CORS credentials cho frontend, không trộn localhost với 127.0.0.1.
+Mở `http://127.0.0.1:5173`. Vite chuyển tiếp `/api` và `/sanctum` tới Laravel ở cổng 8000. Nếu đổi cổng hoặc tên miền, cập nhật `EVENTHUB_API_TARGET` ở frontend và `FRONTEND_URL`, `SANCTUM_STATEFUL_DOMAINS` ở backend. Dùng cùng tên máy chủ cho SPA và phiên đăng nhập.
 
-Lưu ý: scaffold mới chưa có API nghiệp vụ. Các lệnh trên là hướng dẫn, chưa được chạy trong gói này. Để thử camera qua điện thoại cần HTTPS hợp lệ hoặc môi trường dev có secure context; truy cập IP LAN HTTP thường không đủ.
+Camera yêu cầu HTTPS hoặc localhost và người dùng chủ động mở quyền camera. Khi thử trên điện thoại qua mạng LAN, phục vụ SPA và API qua HTTPS hợp lệ cùng site. Màn hình check-in có trường nhập mã nếu camera không sẵn sàng.
+
+## Kiểm thử cục bộ
+
+Tạo một cơ sở dữ liệu MySQL dành riêng cho test tên `eventhub_testing` và cấp quyền migration cho tài khoản test. Cấu hình test luôn dùng cơ sở dữ liệu này, bao gồm các phép thử tranh chấp có hai tiến trình PHP.
+
+```powershell
+Set-Location source/backend
+$env:DB_HOST = '127.0.0.1'
+$env:DB_PORT = '3306'
+$env:DB_USERNAME = 'ten-tai-khoan-test'
+php vendor/phpunit/phpunit/phpunit
+```
+
+Cung cấp `DB_PASSWORD` qua môi trường cục bộ nếu tài khoản test yêu cầu mật khẩu. Tại `source/frontend`, chạy `npm.cmd test` để kiểm thử giao diện với DOM mô phỏng và `npm.cmd run build` để tạo bản build frontend.
