@@ -1,0 +1,13 @@
+**/.env
+**/.env.*
+!**/.env.example
+**/node_modules/
+**/vendor/
+**/dist/
+**/coverage/
+**/storage/logs/*.log
+.claude/settings.local.json
+access/*
+!access/README.md
+*.sql.gz
+.DS_Store
